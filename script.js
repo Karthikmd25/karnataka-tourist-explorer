@@ -2112,20 +2112,23 @@ function showContact() {
       <!-- Contact Form Section -->
       <div class="contact-form-section">
         <h2>Send us a Message</h2>
-        <form id="contactForm" class="contact-form">
+        <form id="contactForm" class="contact-form" novalidate>
           <div class="form-group">
             <label for="name">Name *</label>
             <input type="text" id="name" name="name" required placeholder="Enter your full name">
+            <span class="field-error" id="nameError"></span>
           </div>
 
           <div class="form-group">
             <label for="email">Email *</label>
             <input type="email" id="email" name="email" required placeholder="Enter your email address">
+            <span class="field-error" id="emailError"></span>
           </div>
 
           <div class="form-group">
             <label for="message">Message *</label>
             <textarea id="message" name="message" required placeholder="Share your feedback, suggestions, or queries..." rows="5"></textarea>
+            <span class="field-error" id="messageError"></span>
           </div>
 
           <button type="submit" class="submit-btn">Send Message</button>
@@ -2181,6 +2184,17 @@ function showContact() {
     const contactForm = document.getElementById('contactForm');
     if (contactForm) {
       contactForm.addEventListener('submit', handleContactForm);
+
+      // Live validation: clear/re-check a field's error as the user types or leaves it
+      ['name', 'email', 'message'].forEach(fieldId => {
+        const field = document.getElementById(fieldId);
+        if (field) {
+          field.addEventListener('blur', () => validateField(fieldId));
+          field.addEventListener('input', () => {
+            if (field.classList.contains('input-error')) validateField(fieldId);
+          });
+        }
+      });
     }
 
     // Initialize advanced rating system
@@ -2190,31 +2204,62 @@ function showContact() {
   scrollToTop();
 }
 
+// Validate a single contact-form field and show/hide its inline error message.
+// Returns true if the field is valid.
+function validateField(fieldId) {
+  const field = document.getElementById(fieldId);
+  const errorEl = document.getElementById(fieldId + 'Error');
+  if (!field || !errorEl) return true;
+
+  const value = field.value.trim();
+  let errorText = '';
+
+  if (fieldId === 'name') {
+    if (!value) errorText = 'Please enter your name.';
+    else if (value.length < 2) errorText = 'Name must be at least 2 characters.';
+  } else if (fieldId === 'email') {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!value) errorText = 'Please enter your email address.';
+    else if (!emailRegex.test(value)) errorText = 'Please enter a valid email address.';
+  } else if (fieldId === 'message') {
+    if (!value) errorText = 'Please enter a message.';
+    else if (value.length < 5) errorText = 'Message is too short — tell us a bit more.';
+  }
+
+  if (errorText) {
+    field.classList.add('input-error');
+    errorEl.textContent = errorText;
+    errorEl.style.display = 'block';
+    return false;
+  } else {
+    field.classList.remove('input-error');
+    errorEl.textContent = '';
+    errorEl.style.display = 'none';
+    return true;
+  }
+}
+
 // Handle Contact Form Submission
 async function handleContactForm(event) {
   event.preventDefault();
 
   const form = event.target;
-  const formData = new FormData(form);
-  const formMessage = document.getElementById('formMessage');
 
-  // Get form data
-  const name = formData.get('name').trim();
-  const email = formData.get('email').trim();
-  const message = formData.get('message').trim();
+  // Validate every field and show inline errors; focus the first invalid one.
+  const fieldIds = ['name', 'email', 'message'];
+  const results = fieldIds.map(id => validateField(id));
+  const allValid = results.every(Boolean);
 
-  // Basic client-side validation (additional to server validation)
-  if (!name || !email || !message) {
-    showFormMessage('Please fill in all required fields.', 'error');
+  if (!allValid) {
+    const firstInvalid = fieldIds[results.findIndex(r => !r)];
+    document.getElementById(firstInvalid).focus();
+    showFormMessage('Please fix the highlighted fields below.', 'error');
     return;
   }
 
-  // Email validation (basic regex)
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!emailRegex.test(email)) {
-    showFormMessage('Please enter a valid email address.', 'error');
-    return;
-  }
+  const name = document.getElementById('name').value.trim();
+  const email = document.getElementById('email').value.trim();
+  const message = document.getElementById('message').value.trim();
 
   // Show loading state
   const submitBtn = form.querySelector('.submit-btn');
@@ -2229,28 +2274,39 @@ async function handleContactForm(event) {
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        name: name,
-        email: email,
-        message: message
-      })
+      body: JSON.stringify({ name, email, message })
     });
 
-    const result = await response.json();
+    let result;
+    try {
+      result = await response.json();
+    } catch (parseError) {
+      // Server responded but not with JSON (e.g. a proxy error page)
+      showFormMessage('Something went wrong on the server. Please try again in a moment.', 'error');
+      return;
+    }
 
     if (response.ok && result.success) {
-      // Success
-      showFormMessage(result.message, 'success');
-      form.reset(); // Clear the form
+      const storedNote = result.storage === 'local'
+        ? " (Our database is briefly offline, so it's saved locally and will sync automatically.)"
+        : '';
+      showFormMessage((result.message || 'Message sent!') + storedNote, 'success');
+      form.reset();
+      fieldIds.forEach(id => {
+        document.getElementById(id).classList.remove('input-error');
+        const errorEl = document.getElementById(id + 'Error');
+        if (errorEl) { errorEl.textContent = ''; errorEl.style.display = 'none'; }
+      });
     } else {
-      // Server returned an error
+      // Server understood the request but rejected it (validation, etc.)
       showFormMessage(result.message || 'Failed to send message. Please try again.', 'error');
     }
 
   } catch (error) {
-    // Network error or other issues
+    // This only fires for a genuine network failure (server unreachable, offline, etc.)
+    // — not for expected error responses, since those are handled above.
     console.error('Error submitting form:', error);
-    showFormMessage('Network error. Please check your connection and try again.', 'error');
+    showFormMessage("Couldn't reach the server. If you're viewing this file directly in a browser, start it with \"npm start\" and open http://localhost:3000 instead — then try again.", 'error');
   } finally {
     // Reset button state
     submitBtn.textContent = originalText;
@@ -2361,9 +2417,14 @@ function initializeAdvancedRatingSystem() {
     submitBtn.addEventListener('click', () => {
       const feedback = feedbackText.value.trim();
 
-      // Check if user has provided some feedback or rating
-      if (currentRating === 0 && feedback === '') {
-        alert('Please provide a rating or feedback before submitting!');
+      // Require an actual star rating — typed feedback alone (or nothing at
+      // all) is not enough to submit, so an empty/blank click can't go through.
+      if (currentRating === 0) {
+        feedbackConfirm.textContent = '⚠️ Please select a star rating before submitting.';
+        feedbackConfirm.className = 'feedback-confirm feedback-confirm-error';
+        feedbackConfirm.style.display = 'block';
+        document.getElementById('ratingStars').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(() => { feedbackConfirm.style.display = 'none'; }, 4000);
         return;
       }
 
@@ -2377,6 +2438,7 @@ function initializeAdvancedRatingSystem() {
 
       // Show confirmation
       feedbackConfirm.textContent = '✅ Thank you for sharing your Karnataka experience!';
+      feedbackConfirm.className = 'feedback-confirm feedback-confirm-success';
       feedbackConfirm.style.display = 'block';
       feedbackText.disabled = true;
       submitBtn.disabled = true;
@@ -2387,11 +2449,6 @@ function initializeAdvancedRatingSystem() {
 
       // Disable stars
       starButtons.forEach(btn => btn.disabled = true);
-
-      // Show a default or existing feedback message
-      if (currentRating === 0) {
-        showRatingFeedback(currentRating, ratingMessage, emojiReaction);
-      }
 
       // Hide after 5 seconds
       setTimeout(() => {

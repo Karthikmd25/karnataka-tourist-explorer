@@ -1499,6 +1499,20 @@ button:hover {
   min-height: 120px;
 }
 
+.form-group input.input-error,
+.form-group textarea.input-error {
+  border-color: #ef5350;
+  box-shadow: 0 0 0 3px rgba(239, 83, 80, 0.25);
+  background: rgba(239, 83, 80, 0.08);
+}
+
+.field-error {
+  display: none;
+  margin-top: 6px;
+  color: #ff8a80;
+  font-size: 0.85rem;
+}
+
 .submit-btn {
   background: linear-gradient(135deg, #42a5f5, #5c6bc0);
   color: white;
@@ -2266,16 +2280,25 @@ button:hover {
 }
 
 .feedback-confirm {
-  background: rgba(100, 200, 100, 0.2);
-  border: 1px solid rgba(100, 200, 100, 0.5);
   border-radius: 8px;
   padding: 12px 20px;
-  color: #90EE90;
   font-size: 1rem;
   font-weight: 600;
   text-align: center;
   margin-top: 12px;
   animation: slideUp 0.5s ease-in-out;
+}
+
+.feedback-confirm-success {
+  background: rgba(100, 200, 100, 0.2);
+  border: 1px solid rgba(100, 200, 100, 0.5);
+  color: #90EE90;
+}
+
+.feedback-confirm-error {
+  background: rgba(244, 67, 54, 0.2);
+  border: 1px solid rgba(244, 67, 54, 0.5);
+  color: #ef5350;
 }
 
 /* ===== Keyframe Animations ===== */

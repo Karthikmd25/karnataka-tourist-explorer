@@ -1,5 +1,8 @@
 # Dependencies
 node_modules/
+
+# Local fallback storage for contact form submissions (used when MongoDB isn't connected)
+data/contacts.json
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
