@@ -1,3 +1,12 @@
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
 body {
   font-family: Arial, sans-serif;
   text-align: center;
@@ -1346,6 +1355,102 @@ button:hover {
   .cta-btn {
     padding: 12px 30px;
     font-size: 1rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .content-container {
+    padding: 0 12px 30px;
+  }
+
+  .header {
+    padding: 10px 12px 0;
+  }
+
+  .nav {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .nav a {
+    width: 100%;
+    text-align: center;
+    padding: 10px 12px;
+    font-size: 0.9rem;
+  }
+
+  .direction-grid,
+  .district-list,
+  .places-list,
+  .places-grid,
+  .districts-grid,
+  .features-grid,
+  .instructions-grid,
+  .category-filters {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+
+  .direction-grid button,
+  .district-btn,
+  .search-btn,
+  .clear-btn,
+  .back-btn,
+  .cta-btn,
+  .feature-card,
+  .place-card,
+  .favorite-card,
+  .category-btn,
+  .action-btn {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .search-input {
+    min-width: 100%;
+    width: 100%;
+  }
+
+  .search-container {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .page-description,
+  .search-hint,
+  .intro-content p,
+  .featured-intro,
+  .places-intro,
+  .instructions-section p,
+  .no-results p {
+    font-size: 0.95rem;
+    text-align: left;
+  }
+
+  .intro-section,
+  .feature-card,
+  .district-detail-card,
+  .place-card,
+  .favorites-page,
+  .tourist-places-page,
+  .contact-page {
+    padding: 18px 14px;
+    margin: 0 0 20px;
+  }
+
+  .place-card {
+    padding: 18px;
+  }
+
+  #map-container iframe {
+    height: 260px;
+  }
+
+  .back-btn {
+    position: static;
+    margin: 18px 0 10px;
   }
 }
 

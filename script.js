@@ -266,15 +266,96 @@ function showDirections() {
   content.innerHTML = `
     <div class="direction-page">
       <h2>Select Region</h2>
-      <div class="direction-grid">
+
+      <div class="search-section">
+        <div class="search-container">
+          <input type="text" id="direction-search" placeholder="Search districts, regions, climate, or attractions..." class="search-input">
+          <button onclick="searchDirections()" class="search-btn">🔍 Search</button>
+          <button onclick="clearDirectionSearch()" class="clear-btn">Clear</button>
+        </div>
+        <p class="search-hint">Type a district name, region, climate, or famous attraction to find places quickly.</p>
+      </div>
+
+      <div id="directions-grid" class="direction-grid">
         <button onclick="showDistricts('north')">North Karnataka</button>
         <button onclick="showDistricts('south')">South Karnataka</button>
         <button onclick="showDistricts('east')">East Karnataka</button>
         <button onclick="showDistricts('west')">West Karnataka</button>
       </div>
+
+      <div id="direction-search-results" class="districts-grid"></div>
     </div>
   `;
+
   scrollToTop();
+  addDirectionSearchListeners();
+}
+
+/**
+ * Search the directions page for districts and show matching cards
+ */
+function searchDirections() {
+  const searchTerm = document.getElementById('direction-search').value.toLowerCase().trim();
+  const resultsContainer = document.getElementById('direction-search-results');
+  const directionsGrid = document.getElementById('directions-grid');
+
+  if (!resultsContainer || !directionsGrid) return;
+
+  if (!searchTerm) {
+    resultsContainer.innerHTML = '';
+    return;
+  }
+
+  const filteredDistricts = Object.keys(districtDetails).filter(district => {
+    const details = districtDetails[district];
+    return (
+      district.toLowerCase().includes(searchTerm) ||
+      details.region.toLowerCase().includes(searchTerm) ||
+      details.climate.toLowerCase().includes(searchTerm) ||
+      details.famousFor.toLowerCase().includes(searchTerm)
+    );
+  });
+
+  if (filteredDistricts.length === 0) {
+    resultsContainer.innerHTML = `
+      <div class="no-results">
+        <h3>No districts found</h3>
+        <p>Try using keywords like North, South, East, West, coastal, temples, beaches, forts, or famous district names.</p>
+      </div>
+    `;
+  } else {
+    resultsContainer.innerHTML = renderDistrictCards(filteredDistricts);
+  }
+}
+
+/**
+ * Clear the search bar and results on the directions page
+ */
+function clearDirectionSearch() {
+  const searchInput = document.getElementById('direction-search');
+  const resultsContainer = document.getElementById('direction-search-results');
+
+  if (searchInput) {
+    searchInput.value = '';
+  }
+
+  if (resultsContainer) {
+    resultsContainer.innerHTML = '';
+  }
+}
+
+/**
+ * Add enter-key listener for the search input on directions page
+ */
+function addDirectionSearchListeners() {
+  const searchInput = document.getElementById('direction-search');
+  if (searchInput) {
+    searchInput.addEventListener('keypress', function(event) {
+      if (event.key === 'Enter') {
+        searchDirections();
+      }
+    });
+  }
 }
 
 
@@ -391,10 +472,10 @@ function clearSearch() {
   container.innerHTML = renderDistrictCards(Object.keys(districtDetails));
 }
 
-// Add enter key support for search
+// Render the homepage as soon as the page loads — without this, #content
+// stays empty until the user manually clicks a nav link.
 document.addEventListener('DOMContentLoaded', function() {
-  // This will be called when the DOM is ready
-  // We'll add the event listener when the search input is created
+  showHome();
 });
 
 // Function to add search event listeners (called after DOM update)
